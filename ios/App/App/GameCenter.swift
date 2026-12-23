@@ -32,6 +32,9 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin {
             }
             self.started = true
             self.waiting = call
+            // No Game Center button and no highlights on top of the game.
+            GKAccessPoint.shared.showHighlights = false
+            GKAccessPoint.shared.isActive = false
             GKLocalPlayer.local.authenticateHandler = { [weak self] viewController, error in
                 DispatchQueue.main.async {
                     guard let self = self else { return }
@@ -55,14 +58,18 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin {
         return ["on": isOn, "name": isOn ? GKLocalPlayer.local.alias : ""]
     }
 
-    /// Opens Apple's own Game Center page.
+    /// Opens one of Apple's own pages: your friends, or adding a friend.
     @objc func show(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             guard GKLocalPlayer.local.isAuthenticated else {
                 call.reject("signed out")
                 return
             }
-            GKAccessPoint.shared.trigger(state: .dashboard) { }
+            if call.getString("page") == "add", #available(iOS 26.0, *) {
+                GKAccessPoint.shared.triggerForFriending(handler: nil)
+            } else {
+                GKAccessPoint.shared.trigger(state: .localPlayerFriendsList) { }
+            }
             call.resolve()
         }
     }
@@ -106,6 +113,7 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         let previous = call.getBool("previous") ?? false
+        let scope: GKLeaderboard.PlayerScope = (call.getBool("friends") ?? false) ? .friendsOnly : .global
         guard GKLocalPlayer.local.isAuthenticated else {
             call.reject("signed out")
             return
@@ -121,16 +129,16 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin {
                         call.reject(error?.localizedDescription ?? "no list before")
                         return
                     }
-                    GameCenterPlugin.entries(of: last, for: call)
+                    GameCenterPlugin.entries(of: last, scope: scope, for: call)
                 }
             } else {
-                GameCenterPlugin.entries(of: board, for: call)
+                GameCenterPlugin.entries(of: board, scope: scope, for: call)
             }
         }
     }
 
-    private static func entries(of board: GKLeaderboard, for call: CAPPluginCall) {
-        board.loadEntries(for: .global, timeScope: .allTime, range: NSRange(location: 1, length: 50)) { _, entries, _, error in
+    private static func entries(of board: GKLeaderboard, scope: GKLeaderboard.PlayerScope, for call: CAPPluginCall) {
+        board.loadEntries(for: scope, timeScope: .allTime, range: NSRange(location: 1, length: 50)) { _, entries, _, error in
             guard let entries = entries else {
                 call.reject(error?.localizedDescription ?? "no scores")
                 return

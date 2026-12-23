@@ -484,7 +484,7 @@ var PD=[[0,15,14,19,14,15,18,14],[15,0,21,30,13,13,23,26],[14,21,0,14,14,23,19,1
 var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function $(i){return document.getElementById(i)}
 function load(k,d){try{var v=null;try{v=localStorage.getItem(k)}catch(e){}if(v===null&&MEM&&MEM[k]!=null)v=MEM[k];return v===null?d:JSON.parse(v)}catch(e){return d}}
-var KEYS=['pp_level','pp_streak','pp_last','pp_name','pp_country','pp_avatar','pp_sound','pp2_hint','pp2_find','pp_daily','pp_today','pp_stats','pp_league','pp_board','pp_cboard','pp_dboard','pp_adleft','pp_tut','pp_ptv','pp_scenes','pp_scene'],MEM={};
+var KEYS=['pp_level','pp_streak','pp_last','pp_name','pp_own','pp_country','pp_avatar','pp_sound','pp2_hint','pp2_find','pp_daily','pp_today','pp_stats','pp_league','pp_board','pp_cboard','pp_dboard','pp_adleft','pp_tut','pp_ptv','pp_scenes','pp_scene'],MEM={};
 /* saved on this phone, and copied to the online save or the iPhone app a moment later */
 function save(k,v,quiet){var j=JSON.stringify(v);MEM[k]=j;try{localStorage.setItem(k,j);if(!quiet)localStorage.setItem('pp_at',Date.now())}catch(e){}if(window.BamStore)try{BamStore.set(k,j)}catch(e){}if(!quiet&&typeof CLOUD!='undefined'&&CLOUD)CLOUD.changed()}
 function today(){return new Date().toLocaleDateString('en-CA')}
@@ -1421,7 +1421,7 @@ R.addEventListener('click',function(e){var b=e.target.closest('button');if(!b||b
   if(c.contains('y-bk'))back();else if(i=='y_tu')TUT.open();else if(i=='setx')close();else if(i=='y_nm')to('name',1);else if(i=='y_ct')to('country',1);else if(i=='y_hp'){tab=0;to('help',1)}else if(c.contains('y-more')){pick=S.av;to('avatar',1)}
   else if(i=='snd'){U.sound=!U.sound;save('pp_sound',U.sound);b.setAttribute('aria-checked',U.sound);SND.mark(4)}
   else if(c.contains('y-a')){pick=+b.dataset.k;if(pg=='main')setAv(pick);SND.mark(3);[].forEach.call(R.querySelectorAll('.y-a'),function(q){var on=q==b,u=q.querySelector('u');q.classList.toggle('on',on);q.setAttribute('aria-pressed',on);if(u&&!on)u.remove();if(on&&!u)q.querySelector('.avt').insertAdjacentHTML('afterend',OK)});if(!reduce)b.querySelector('.avt').animate([{transform:'scale(.86)'},{transform:'scale(1.08)',offset:.55},{transform:'none'}],{duration:300});if(pg=='main')card()}
-  else if(i=='y_sv'){if(pg=='avatar')setAv(pick);else{var v=$('y_in').value.replace(/\s+/g,' ').trim().slice(0,14);if(!v)return;$('y_in').blur();S.name=v;save('pp_name',v);tell()}to('main',-1)}
+  else if(i=='y_sv'){if(pg=='avatar')setAv(pick);else{var v=$('y_in').value.replace(/\s+/g,' ').trim().slice(0,14);if(!v)return;$('y_in').blur();S.name=v;save('pp_name',v);save('pp_own',1);tell()}to('main',-1)}
   else if(b.dataset.c!=null){S.country=b.dataset.c;save('pp_country',S.country);tell();to('main',-1)}
   else if(b.dataset.t){tab=+b.dataset.t;to('help')}});
 return{open:open,back:back,close:close,card:function(){if(pg=='main')card()}}})();

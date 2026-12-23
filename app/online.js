@@ -9,7 +9,7 @@ let state = 'idle'; /* idle, asking, on, off */
 const listeners = [];
 let myName = '';
 /* for the line in Settings */
-export const account = () => ({ state, name: myName }), openAccount = () => GC.show();
+export const account = () => ({ state, name: myName }), openFriends = () => GC.show({ page: 'friends' }), addFriend = () => GC.show({ page: 'add' });
 export const onAccount = f => { onChange = f; };
 let onChange = () => {};
 export function signIn() {
@@ -46,8 +46,21 @@ async function flush() {
     try { const r = await GC.submit({ id, score: o.score, context: o.context, start: o.start }); if (r.sent) sent[id] = o.start + ':' + o.score; if (open[id] === o) delete open[id]; } catch (e) {} }
   sending = false;
 }
-function send(id, start, score, country, av) { if (sent[id] === start + ':' + score || !(score > 0)) return; open[id] = { start, score, context: pack(country, av) }; if (state === 'idle') signIn(); flush(); }
-listeners.push(() => { try { window.submit(); window.sendL(); } catch (e) {} }, flush); setInterval(flush, 30000);
+function send(id, start, score, country, av) { if (sent[id] === start + ':' + score || !(score >= 0)) return; open[id] = { start, score, context: pack(country, av) }; if (state === 'idle') signIn(); flush(); }
+/* the trophies are never lost, so this list never starts again. It is used for the page with friends */
+const TROPHIES = 'bamdoku.trophies';
+function trophies() { try { if (state === 'on' && window.L) send(TROPHIES, 0, Math.floor(+window.L.tr) || 0, window.S.country, window.S.av); } catch (e) {} }
+export async function friends() {
+  const r = await GC.load({ id: TROPHIES, friends: true }), mine = { me: true, at: 0, score: Math.floor(+window.L.tr) || 0, name: window.S.name, country: window.S.country || '', av: window.S.av };
+  return (r.rows || []).filter(q => !q.me && q.score >= 0).map(q => ({ at: q.at, score: q.score, name: cleanName(q.name), ...unpack(q.context) })).concat([mine]).sort((a, b) => b.score - a.score || (b.me ? 1 : 0) - (a.me ? 1 : 0));
+}
+/* a player who has not chosen a name gets the name from Game Center; a name that was typed in the game always stays */
+function autoName() {
+  try { if (state !== 'on' || !myName || myName === 'Panda player' || window.load('pp_own', 0)) return;
+    const now = window.S.name; if (!/^Panda\d{3}$/.test(now) && now !== window.load('pp_gcn', '')) { window.save('pp_own', 1); return; }
+    const n = [...myName].slice(0, 14).join('').trim(); if (!n) return; window.S.name = n; window.save('pp_name', n); window.save('pp_gcn', n); window.SETS.card(); redraw(); } catch (e) {}
+}
+listeners.push(autoName, trophies, () => { try { window.submit(); window.sendL(); } catch (e) {} }, flush); setInterval(flush, 30000);
 
 /* the lists: at most once in 30 seconds each */
 let asked = {};
@@ -59,8 +72,8 @@ async function pull(kind, k, t, before) {
 }
 const finals = {};
 window.BamOnline = {
-  day(k, score, country, av) { send(DAY_LIST, dayStart(k), score, country, av); },
-  league(k, t, score, country, av) { send(LEAGUE(t), roundStart(k), score, country, av); },
+  day(k, score, country, av) { trophies(); send(DAY_LIST, dayStart(k), score, country, av); },
+  league(k, t, score, country, av) { trophies(); send(LEAGUE(t), roundStart(k), score, country, av); },
   want(kind, k, t) { if (state === 'idle') { signIn(); return; } if (state !== 'on') return; const key = kind + k + '-' + t, now = Date.now(); if (now - (asked[key] || 0) < 30000) return; asked[key] = now; pull(kind, k, t).catch(() => {}); },
   /* the last list of a round that is over. The game waits for it, but never longer than 12 seconds */
   final(k, t) {

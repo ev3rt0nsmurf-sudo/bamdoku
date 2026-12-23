@@ -6,7 +6,8 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style, Animation } from '@capacitor/status-bar';
 import { App } from '@capacitor/app';
 import { AdMob } from '@capacitor-community/admob';
-import { signIn, account, openAccount, onAccount } from './online.js';
+import { signIn, account, onAccount } from './online.js';
+import { open as openPage } from './friends.js';
 import CFG from '../settings.json';
 
 const quiet = p => Promise.resolve(p).catch(() => {});
@@ -120,7 +121,7 @@ function rows() {
   /* Game Center connects by itself; this line shows if it worked and under which name */
   const g = document.createElement('button'); g.id = 'app_gc'; g.className = 'y-row'; g.innerHTML = '<i class="y-ic pu">' + PEOPLE + '</i><b>Game Center</b><span class="y-v"></span><i class="y-go">' + GO + '</i>';
   g.onclick = async e => { e.stopPropagation(); if (account().state === 'idle') { signIn(); return; }
-    if (account().state === 'on') { try { await openAccount(); } catch (x) {} return; }
+    if (account().state === 'on') { openPage(); return; }
     if (account().state === 'off' && window.popup) window.popup({ t: 'Connect Game Center', p: 'Open the Settings app of your iPhone, find Game Center, turn it on and sign in. Then come back to Bamdoku.', b: 'OK' }); };
   r.after(g); showAccount();
   if (privacy) { const a = document.createElement('button'); a.id = 'app_priv'; a.className = 'y-row'; a.innerHTML = '<i class="y-ic">' + LOCK + '</i><b>Ad choices</b><i class="y-go">' + GO + '</i>'; a.onclick = e => { e.stopPropagation(); quiet(AdMob.showPrivacyOptionsForm()); }; g.after(a); }
