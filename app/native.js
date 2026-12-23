@@ -102,7 +102,7 @@ async function remind() {
   if (!read('pp_remind', false)) return;
   const free = +(read('pp_league', {}).doneAt || 0) + 864e5, list = [];
   for (let i = 0; i < 14; i++) { const at = new Date(); at.setDate(at.getDate() + i); at.setHours(CFG.reminderHour, CFG.reminderMinute, 0, 0);
-    if (at > Date.now() + 6e4 && at >= free) list.push({ id: 100 + i, title: 'Bamdoku', body: 'Your Daily Challenge is ready. The pandas are waiting!', schedule: { at } }); }
+    if (at > Date.now() + 6e4 && at >= free) list.push({ id: 100 + i, title: 'Bamdoku', body: (window.tr || (x => x))('Your Daily Challenge is ready. The pandas are waiting!'), schedule: { at } }); }
   if (list.length) await quiet(LocalNotifications.schedule({ notifications: list }));
 }
 
@@ -119,7 +119,7 @@ function rows() {
   r.onclick = async e => { e.stopPropagation(); let on = !read('pp_remind', false);
     if (on) { const p = await LocalNotifications.requestPermissions().catch(() => ({})); if (p.display !== 'granted') { on = false; if (window.popup) window.popup({ t: 'Reminders are off', p: 'Turn on notifications for Bamdoku in the Settings app of your iPhone.', b: 'OK' }); } }
     keep('pp_remind', on); r.setAttribute('aria-checked', on); remind(); };
-  snd.after(r);
+  (document.getElementById('y_lg') || snd).after(r);
   /* Game Center connects by itself; this line shows if it worked and under which name */
   const g = document.createElement('button'); g.id = 'app_gc'; g.className = 'y-row'; g.innerHTML = '<i class="y-ic pu">' + PEOPLE + '</i><b>Game Center</b><span class="y-v"></span><i class="y-go">' + GO + '</i>';
   g.onclick = async e => { e.stopPropagation(); if (account().state === 'idle') { signIn(); return; }
