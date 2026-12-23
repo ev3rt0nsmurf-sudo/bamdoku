@@ -36,15 +36,15 @@ if (!detail) { detail = (await api('POST', '/v1/gameCenterDetails', { data: { ty
 
 /* 3. the lists: today's ranking and ten leagues. They change at the same hours as in the game */
 const names = ['Iron', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Emerald', 'Diamond', 'Master', 'Epic', 'Challenger'];
-const starts = (hour, hours) => { const h = 36e5, len = hours * h, last = Math.floor((Date.now() - hour * h) / len) * len + hour * h; return [last, last + len, last + 2 * len].map(x => new Date(x).toISOString().slice(0, 19) + 'Z'); };
+const starts = (hour, hours) => { const h = 36e5, len = hours * h, last = Math.floor((Date.now() - hour * h) / len) * len + hour * h; return [last + len, last + 2 * len, last + 3 * len].filter(x => x > Date.now() + 5 * 6e4).map(x => new Date(x).toISOString().slice(0, 19) + 'Z'); };
 const lists = [{ id: 'bamdoku.today', name: 'Today’s Ranking', ref: 'Today ranking', hours: 24, hour: 23 }, ...names.map((n, t) => ({ id: 'bamdoku.league' + t, name: n + ' League', ref: 'League ' + t + ' ' + n, hours: 12, hour: 6 }))];
 const have = []; let next = `/v1/gameCenterDetails/${detail.id}/gameCenterLeaderboardsV2?limit=200`;
 while (next) { const r = await api('GET', next); have.push(...r.data); next = r.links && r.links.next ? r.links.next.replace(/^https?:\/\/[^/]+/, '') : ''; }
-/* the list that is open now would be best; when Apple only accepts a start in the future, it is the next one */
+/* Apple only accepts a start in the future, so a new list opens at the next change of round */
 async function make(l) {
   let last; for (const start of starts(l.hour, l.hours)) { try {
     return (await api('POST', '/v2/gameCenterLeaderboards', { data: { type: 'gameCenterLeaderboards', attributes: { defaultFormatter: 'INTEGER', referenceName: l.ref, vendorIdentifier: l.id, submissionType: 'BEST_SCORE', scoreSortType: 'DESC', scoreRangeStart: '0', scoreRangeEnd: '100000', recurrenceStartDate: start, recurrenceDuration: `PT${l.hours}H`, recurrenceRule: `FREQ=HOURLY;INTERVAL=${l.hours}` }, relationships: { gameCenterDetail: link('gameCenterDetails', detail.id), versions: { data: [{ type: 'gameCenterLeaderboardVersions', id: '${version}' }] } } }, included: [{ type: 'gameCenterLeaderboardVersions', id: '${version}' }] })).data;
-  } catch (e) { last = e; if (!/date/i.test(e.message)) throw e; } } throw last;
+  } catch (e) { last = e; if (!/past|start|date/i.test(e.message)) throw e; } } throw last;
 }
 for (const l of lists) {
   let b = have.find(x => x.attributes.vendorIdentifier === l.id), made = !b;
@@ -52,7 +52,7 @@ for (const l of lists) {
   const v = first(await api('GET', `/v2/gameCenterLeaderboards/${b.id}/versions`));
   const loc = v ? (await api('GET', `/v2/gameCenterLeaderboardVersions/${v.id}/localizations`)).data : [];
   if (v && !loc.length) await api('POST', '/v2/gameCenterLeaderboardLocalizations', { data: { type: 'gameCenterLeaderboardLocalizations', attributes: { locale: 'en-US', name: l.name, formatterSuffix: ' bamboos', formatterSuffixSingular: ' bamboo' }, relationships: { version: link('gameCenterLeaderboardVersions', v.id) } } });
-  console.log((made ? 'Made: ' : 'Already there: ') + l.name);
+  console.log((made ? 'Made: ' : 'Already there: ') + l.name + (made && b.attributes ? ', opens ' + (b.attributes.recurrenceStartDate || '') : ''));
 }
 
 /* 4. Game Center for the version that is being prepared */
