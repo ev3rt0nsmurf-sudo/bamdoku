@@ -1,0 +1,75 @@
+# How Codemagic (a Mac in the cloud) makes the iPhone app.
+workflows:
+
+  # 1. Try this one first. It needs no Apple account and costs nothing.
+  #    It builds the app, opens it on a pretend iPhone and saves pictures of the screen.
+  test-build:
+    name: 1 - Test build with pictures (no Apple account needed)
+    max_build_duration: 45
+    instance_type: mac_mini_m2
+    environment:
+      node: 22
+      xcode: 26.6
+    scripts:
+      - name: Get the building blocks
+        script: npm ci
+      - name: Put the game into the app
+        script: npm run make
+      - name: Build the app for a pretend iPhone
+        script: |
+          set -eo pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build | xcpretty
+      - name: Open it and take pictures
+        script: |
+          set -e
+          ID=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ ' | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID"
+          mkdir -p pictures
+          BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' build/sim/Build/Products/Release-iphonesimulator/App.app/Info.plist)
+          xcrun simctl install "$ID" build/sim/Build/Products/Release-iphonesimulator/App.app
+          xcrun simctl launch "$ID" "$BUNDLE"; sleep 12
+          xcrun simctl io "$ID" screenshot pictures/1-first-start.png
+          xcrun simctl terminate "$ID" "$BUNDLE"; sleep 2
+          xcrun simctl launch "$ID" "$BUNDLE"; sleep 10
+          xcrun simctl io "$ID" screenshot pictures/2-second-start.png
+    artifacts:
+      - pictures/*.png
+
+  # 2. This one makes the real app and sends it to TestFlight.
+  testflight:
+    name: 2 - Real app to TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Bamdoku            # the name you give the Apple key in Codemagic
+    environment:
+      groups:
+        - signing                           # holds CERTIFICATE_PRIVATE_KEY
+      vars:
+        BUNDLE_ID: com.bamdoku.game         # must be the same as in App Store Connect
+      node: 22
+      xcode: 26.6
+    scripts:
+      - name: Get the building blocks
+        script: npm ci
+      - name: Put the game into the app
+        script: npm run make
+      - name: Set the app name and build number
+        script: |
+          sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = .*;/PRODUCT_BUNDLE_IDENTIFIER = $BUNDLE_ID;/; s/CURRENT_PROJECT_VERSION = .*;/CURRENT_PROJECT_VERSION = $PROJECT_BUILD_NUMBER;/" ios/App/App.xcodeproj/project.pbxproj
+      - name: Sign the app
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles --project ios/App/App.xcodeproj
+      - name: Build the app
+        script: xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false         # false: the app lands in TestFlight for you and your own testers
+        submit_to_app_store: false

@@ -1,0 +1,9 @@
+{
+  "about": "Your own ad numbers from AdMob go here. The numbers below are Google's public test numbers: they show test ads and earn no money.",
+  "admobAppId": "ca-app-pub-3940256099942544~1458002511",
+  "bannerAdId": "ca-app-pub-3940256099942544/2934735716",
+  "fullScreenAdId": "ca-app-pub-3940256099942544/4411468910",
+  "rewardVideoAdId": "ca-app-pub-3940256099942544/1712485313",
+  "reminderHour": 18,
+  "reminderMinute": 0
+}
