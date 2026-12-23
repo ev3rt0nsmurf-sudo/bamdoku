@@ -1,9 +1,19 @@
 {
-  "about": "Your own ad numbers from AdMob go here. The numbers below are Google's public test numbers: they show test ads and earn no money.",
-  "admobAppId": "ca-app-pub-3940256099942544~1458002511",
-  "bannerAdId": "ca-app-pub-3940256099942544/2934735716",
-  "fullScreenAdId": "ca-app-pub-3940256099942544/4411468910",
-  "rewardVideoAdId": "ca-app-pub-3940256099942544/1712485313",
+  "about": "useRealAds: false shows Google's test ads (for testing), true shows your own ads (for the App Store). Never tap your own real ads.",
+  "useRealAds": false,
+  "realAds": {
+    "admobAppId": "ca-app-pub-2304872592969219~1806372692",
+    "bannerAdId": "ca-app-pub-2304872592969219/5139113049",
+    "fullScreenAdId": "ca-app-pub-2304872592969219/3251316309",
+    "rewardVideoAdId": "ca-app-pub-2304872592969219/6131621358"
+  },
+  "testAds": {
+    "admobAppId": "ca-app-pub-3940256099942544~1458002511",
+    "bannerAdId": "ca-app-pub-3940256099942544/2934735716",
+    "fullScreenAdId": "ca-app-pub-3940256099942544/4411468910",
+    "rewardVideoAdId": "ca-app-pub-3940256099942544/1712485313"
+  },
+  "privacyPage": "https://ev3rt0nsmurf-sudo.github.io/privacy.html",
   "reminderHour": 18,
   "reminderMinute": 0
 }

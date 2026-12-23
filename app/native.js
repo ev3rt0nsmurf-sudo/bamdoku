@@ -9,6 +9,7 @@ import { AdMob } from '@capacitor-community/admob';
 import { signIn, account, onAccount } from './online.js';
 import { open as openPage } from './friends.js';
 import CFG from '../settings.json';
+const AD = CFG.useRealAds === true ? CFG.realAds : CFG.testAds;
 
 const quiet = p => Promise.resolve(p).catch(() => {});
 const later = (ms, v) => new Promise(r => setTimeout(() => r(v), ms));
@@ -48,7 +49,7 @@ function begin() {
   })().catch(e => { ready = null; throw e; }));
 }
 let rl = null, fl = null;
-const loadReward = () => rl || (rl = AdMob.prepareRewardVideoAd({ adId: CFG.rewardVideoAdId }).then(() => { haveReward = true; }).finally(() => { rl = null; })), loadFull = () => fl || (fl = AdMob.prepareInterstitial({ adId: CFG.fullScreenAdId }).then(() => { haveFull = true; }).finally(() => { fl = null; }));
+const loadReward = () => rl || (rl = AdMob.prepareRewardVideoAd({ adId: AD.rewardVideoAdId }).then(() => { haveReward = true; }).finally(() => { rl = null; })), loadFull = () => fl || (fl = AdMob.prepareInterstitial({ adId: AD.fullScreenAdId }).then(() => { haveFull = true; }).finally(() => { fl = null; }));
 /* starts an ad and answers when it is closed */
 function run(show, names) {
   return new Promise((ok, no) => {
@@ -84,7 +85,7 @@ window.BamAds = {
     try {
       if (on) { await begin(); if (!want) return;
         if (banner === 2) return await AdMob.resumeBanner();
-        if (!banner) { banner = 1; await AdMob.showBanner({ adId: CFG.bannerAdId, adSize: 'BANNER', position: 'BOTTOM_CENTER', margin: 0 }); }
+        if (!banner) { banner = 1; await AdMob.showBanner({ adId: AD.bannerAdId, adSize: 'BANNER', position: 'BOTTOM_CENTER', margin: 0 }); }
       } else if (banner === 2) await AdMob.hideBanner();
     } catch (e) { banner = 0; }
   }
@@ -106,6 +107,7 @@ async function remind() {
 }
 
 /* ---- extra lines in the Settings of the game ---- */
+const SHIELD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.500 2.500v6q0 6-7.500 9.500-7.500-3.500-7.500-9.500v-6z"/><path d="M8.800 12l2.300 2.300 4.200-4.600"/></svg>';
 const PEOPLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.500" r="3.500" fill="currentColor"/><path d="M2.500 19.500q.5-5.500 6.500-5.500t6.500 5.500"/><circle cx="17" cy="9.500" r="2.500"/><path d="M18.500 14.500q2.800.6 3 4"/></svg>';
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14l-1.800-3V10a5.200 5.200 0 0 0-10.400 0v4z" fill="currentColor"/><path d="M10 20.500h4"/></svg>',
   LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.500" fill="currentColor"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></svg>',
@@ -125,6 +127,7 @@ function rows() {
     if (account().state === 'off' && window.popup) window.popup({ t: 'Connect Game Center', p: 'Open the Settings app of your iPhone, find Game Center, turn it on and sign in. Then come back to Bamdoku.', b: 'OK' }); };
   r.after(g); showAccount();
   if (privacy) { const a = document.createElement('button'); a.id = 'app_priv'; a.className = 'y-row'; a.innerHTML = '<i class="y-ic">' + LOCK + '</i><b>Ad choices</b><i class="y-go">' + GO + '</i>'; a.onclick = e => { e.stopPropagation(); quiet(AdMob.showPrivacyOptionsForm()); }; g.after(a); }
+  const box = snd.parentNode, l = document.createElement('button'); l.id = 'app_pol'; l.className = 'y-row'; l.innerHTML = '<i class="y-ic bl">' + SHIELD + '</i><b>Privacy policy</b><i class="y-go">' + GO + '</i>'; l.onclick = e => { e.stopPropagation(); window.open(CFG.privacyPage, '_blank'); }; box.appendChild(l);
 }
 function showAccount() { const v = document.querySelector('#app_gc .y-v'); if (v) { const a = account(); v.textContent = a.state === 'on' ? a.name : a.state === 'asking' ? '…' : 'Connect'; } }
 onAccount(showAccount);
