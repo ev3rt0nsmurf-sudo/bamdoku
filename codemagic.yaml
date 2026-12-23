@@ -68,6 +68,8 @@ workflows:
       - name: Set the app name and build number
         script: |
           sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = .*;/PRODUCT_BUNDLE_IDENTIFIER = $BUNDLE_ID;/; s/CURRENT_PROJECT_VERSION = .*;/CURRENT_PROJECT_VERSION = $PROJECT_BUILD_NUMBER;/" ios/App/App.xcodeproj/project.pbxproj
+      - name: Make the Game Center lists
+        script: node scripts/game-center.mjs
       - name: Sign the app
         script: |
           keychain initialize

@@ -6,6 +6,7 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { App } from '@capacitor/app';
 import { AdMob } from '@capacitor-community/admob';
+import { signIn } from './online.js';
 import CFG from '../settings.json';
 
 const quiet = p => Promise.resolve(p).catch(() => {});
@@ -131,6 +132,8 @@ const grow = p => { const e = document.getElementById('boot'); if (e) e.style.se
   setTimeout(() => console.log('bamdoku: after 3 s, loading screen ' + (document.getElementById('boot') ? 'open' : 'gone') + ', tutorial ' + (document.getElementById('tut').classList.contains('on') ? 'open' : 'closed') + ', screen ' + innerWidth + 'x' + innerHeight), 3000);
   remind();
   App.addListener('appStateChange', s => { if (!s.isActive) remind(); });
+  /* someone who has played before goes straight to Game Center; new players first see the tutorial */
+  if (read('pp_level', 1) >= 2 || read('pp_league', {}).joined) setTimeout(signIn, 1500);
   /* new players first get to know the game: ads are only made ready from level 5 */
   if (read('pp_level', 1) >= 5) setTimeout(() => quiet(begin()), 1500);
 })();
