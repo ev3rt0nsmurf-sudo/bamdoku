@@ -17,6 +17,7 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "GameCenter"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "signIn", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "show", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "submit", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "load", returnType: CAPPluginReturnPromise)
     ]
@@ -26,7 +27,7 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func signIn(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             if self.started {
-                call.resolve(["on": GKLocalPlayer.local.isAuthenticated])
+                call.resolve(self.status())
                 return
             }
             self.started = true
@@ -41,12 +42,28 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin {
                     if let error = error {
                         CAPLog.print("bamdoku: game center: \(error.localizedDescription)")
                     }
-                    let isOn = GKLocalPlayer.local.isAuthenticated
-                    self.notifyListeners("state", data: ["on": isOn])
-                    self.waiting?.resolve(["on": isOn])
+                    self.notifyListeners("state", data: self.status())
+                    self.waiting?.resolve(self.status())
                     self.waiting = nil
                 }
             }
+        }
+    }
+
+    private func status() -> [String: Any] {
+        let isOn = GKLocalPlayer.local.isAuthenticated
+        return ["on": isOn, "name": isOn ? GKLocalPlayer.local.alias : ""]
+    }
+
+    /// Opens Apple's own Game Center page.
+    @objc func show(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard GKLocalPlayer.local.isAuthenticated else {
+                call.reject("signed out")
+                return
+            }
+            GKAccessPoint.shared.trigger(state: .dashboard) { }
+            call.resolve()
         }
     }
 

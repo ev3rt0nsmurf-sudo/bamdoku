@@ -3,10 +3,10 @@ import { Preferences } from '@capacitor/preferences';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { SplashScreen } from '@capacitor/splash-screen';
-import { StatusBar, Style } from '@capacitor/status-bar';
+import { StatusBar, Style, Animation } from '@capacitor/status-bar';
 import { App } from '@capacitor/app';
 import { AdMob } from '@capacitor-community/admob';
-import { signIn } from './online.js';
+import { signIn, account, openAccount, onAccount } from './online.js';
 import CFG from '../settings.json';
 
 const quiet = p => Promise.resolve(p).catch(() => {});
@@ -28,6 +28,10 @@ try {
     else quiet(Haptics.impact({ style: n > 25 ? ImpactStyle.Medium : ImpactStyle.Light }));
     return true; } });
 } catch (e) {}
+
+/* ---- the line with the time and the battery is only hidden while a puzzle is open ---- */
+let calm = false;
+window.BamPuzzle = on => { if (on === calm) return; calm = on; quiet(on ? StatusBar.hide({ animation: Animation.Fade }) : StatusBar.show({ animation: Animation.Fade })); };
 
 /* ---- ads ---- */
 let ready = null, want = false, banner = 0, privacy = false, haveReward = false, haveFull = false;
@@ -101,6 +105,7 @@ async function remind() {
 }
 
 /* ---- extra lines in the Settings of the game ---- */
+const PEOPLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.500" r="3.500" fill="currentColor"/><path d="M2.500 19.500q.5-5.500 6.500-5.500t6.500 5.500"/><circle cx="17" cy="9.500" r="2.500"/><path d="M18.500 14.500q2.800.6 3 4"/></svg>';
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14l-1.800-3V10a5.200 5.200 0 0 0-10.400 0v4z" fill="currentColor"/><path d="M10 20.500h4"/></svg>',
   LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.500" fill="currentColor"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></svg>',
   GO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
@@ -112,8 +117,16 @@ function rows() {
     if (on) { const p = await LocalNotifications.requestPermissions().catch(() => ({})); if (p.display !== 'granted') { on = false; if (window.popup) window.popup({ t: 'Reminders are off', p: 'Turn on notifications for Bamdoku in the Settings app of your iPhone.', b: 'OK' }); } }
     keep('pp_remind', on); r.setAttribute('aria-checked', on); remind(); };
   snd.after(r);
-  if (privacy) { const a = document.createElement('button'); a.id = 'app_priv'; a.className = 'y-row'; a.innerHTML = '<i class="y-ic">' + LOCK + '</i><b>Ad choices</b><i class="y-go">' + GO + '</i>'; a.onclick = e => { e.stopPropagation(); quiet(AdMob.showPrivacyOptionsForm()); }; r.after(a); }
+  /* Game Center connects by itself; this line shows if it worked and under which name */
+  const g = document.createElement('button'); g.id = 'app_gc'; g.className = 'y-row'; g.innerHTML = '<i class="y-ic pu">' + PEOPLE + '</i><b>Game Center</b><span class="y-v"></span><i class="y-go">' + GO + '</i>';
+  g.onclick = async e => { e.stopPropagation(); if (account().state === 'idle') { signIn(); return; }
+    if (account().state === 'on') { try { await openAccount(); } catch (x) {} return; }
+    if (account().state === 'off' && window.popup) window.popup({ t: 'Connect Game Center', p: 'Open the Settings app of your iPhone, find Game Center, turn it on and sign in. Then come back to Bamdoku.', b: 'OK' }); };
+  r.after(g); showAccount();
+  if (privacy) { const a = document.createElement('button'); a.id = 'app_priv'; a.className = 'y-row'; a.innerHTML = '<i class="y-ic">' + LOCK + '</i><b>Ad choices</b><i class="y-go">' + GO + '</i>'; a.onclick = e => { e.stopPropagation(); quiet(AdMob.showPrivacyOptionsForm()); }; g.after(a); }
 }
+function showAccount() { const v = document.querySelector('#app_gc .y-v'); if (v) { const a = account(); v.textContent = a.state === 'on' ? a.name : a.state === 'asking' ? '…' : 'Connect'; } }
+onAccount(showAccount);
 
 /* the picture of the launch screen stands still; the same picture in the game takes over at once and its bamboo starts to grow */
 const grow = p => { const e = document.getElementById('boot'); if (e) e.style.setProperty('--p', p); };

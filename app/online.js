@@ -7,12 +7,17 @@ const roundStart = k => k * 432e5 + 216e5, dayStart = k => k * 864e5 - 36e5;
 
 let state = 'idle'; /* idle, asking, on, off */
 const listeners = [];
+let myName = '';
+/* for the line in Settings */
+export const account = () => ({ state, name: myName }), openAccount = () => GC.show();
+export const onAccount = f => { onChange = f; };
+let onChange = () => {};
 export function signIn() {
   if (state !== 'idle') return;
   state = 'asking';
-  const set = on => { const was = state; state = on ? 'on' : 'off'; if (on && was !== 'on') { asked = {}; listeners.forEach(f => f()); } redraw(); };
-  Promise.resolve(GC.addListener('state', e => set(!!e.on))).catch(() => {});
-  GC.signIn().then(e => set(!!e.on), () => set(false));
+  const set = (on, name) => { const was = state; state = on ? 'on' : 'off'; myName = on ? cleanName(name) : ''; onChange(); if (on && was !== 'on') { asked = {}; listeners.forEach(f => f()); } redraw(); };
+  Promise.resolve(GC.addListener('state', e => set(!!e.on, e.name))).catch(() => {});
+  GC.signIn().then(e => set(!!e.on, e.name), () => set(false));
 }
 const redraw = () => { try { window.LBO.render(); window.COMP.render(); } catch (e) {} };
 
@@ -65,5 +70,5 @@ window.BamOnline = {
     if (state === 'on' && !f.busy) { f.busy = true; pull('league', k, t, true).then(ok => { if (ok) f.done = true; else setTimeout(() => { f.busy = false; }, 2000); }, () => { setTimeout(() => { f.busy = false; }, 2000); }); }
     return false;
   },
-  note() { return state === 'off' ? 'Turn on Game Center in the Settings of your iPhone to play with other people.' : ''; }
+  note() { return state === 'off' ? 'Connect Game Center in Settings to play with other people.' : ''; }
 };
