@@ -117,12 +117,18 @@ function rows() {
 /* the picture of the launch screen stands still; the same picture in the game takes over at once and its bamboo starts to grow */
 const grow = p => { const e = document.getElementById('boot'); if (e) e.style.setProperty('--p', p); };
 (async () => {
-  requestAnimationFrame(() => requestAnimationFrame(() => { quiet(SplashScreen.hide()); grow(.12); }));
+  /* the iPhone ignores "hide" while the launch picture is still being put up, so it is asked again until the picture is surely gone */
+  let shown = false;
+  const uncover = () => { if (shown) return; shown = true; grow(.12); let n = 0; const ask = () => { quiet(SplashScreen.hide({ fadeOutDuration: 120 })); if (++n < 16) setTimeout(ask, n < 6 ? 300 : 1000); }; ask(); };
+  requestAnimationFrame(() => requestAnimationFrame(uncover)); setTimeout(uncover, 400);
+  console.log('bamdoku: start');
   await Promise.race([restore().catch(() => {}), later(3000)]);
   grow(.25);
   await new Promise(done => { const s = document.createElement('script'); s.src = 'game.js'; s.onload = s.onerror = done; document.body.appendChild(s); });
   quiet(StatusBar.setStyle({ style: Style.Light }));
   new MutationObserver(rows).observe(document.getElementById('sets'), { childList: true, subtree: true });
+  console.log('bamdoku: game ready, level ' + read('pp_level', 1) + ', loading screen ' + (document.getElementById('boot') ? 'open' : 'gone'));
+  setTimeout(() => console.log('bamdoku: after 3 s, loading screen ' + (document.getElementById('boot') ? 'open' : 'gone') + ', tutorial ' + (document.getElementById('tut').classList.contains('on') ? 'open' : 'closed') + ', screen ' + innerWidth + 'x' + innerHeight), 3000);
   remind();
   App.addListener('appStateChange', s => { if (!s.isActive) remind(); });
   /* new players first get to know the game: ads are only made ready from level 5 */
